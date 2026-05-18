@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartShelf — Smart Digital Library</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Special+Elite&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Abril Fatface', 'Georgia', 'serif'],
+            body: ['Work Sans', 'system-ui', 'sans-serif'],
+            retro: ['Special Elite', 'Courier New', monospace],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --teal: #1a535c;
+      --teal-dark: #0d3b44;
+      --rust: #c45c26;
+      --rust-dark: #9a4419;
+      --mustard: #e9c46a;
+      --cream: #fefae0;
+      --paper: #fffef9;
+      --bg: #f5ebe0;
+      --panel: #fffef9;
+      --text: #2b2d42;
+      --muted: #5c5f6e;
+      --border: #d4a574;
+      --green: #2d6a4f;
+      --success: #40916c;
+      --danger: #bc4749;
+      --shadow: 0 4px 20px rgba(43, 45, 66, 0.1);
+      --shadow-hover: 0 12px 32px rgba(43, 45, 66, 0.16);
+    }
+
+    html.dark {
+      --bg: #1a1f2e;
+      --panel: #252b3b;
+      --text: #edf2f4;
+      --muted: #a8b0bc;
+      --border: #4a5568;
+      --cream: #2d3348;
+      --paper: #252b3b;
+      --teal: #4ecdc4;
+      --teal-dark: #2a9d8f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Work Sans', system-ui, sans-serif;
+      font-size: 1rem;
+      line-height: 1.65;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.4s ease;
+    }
+
+    .font-display { font-family: 'Abril Fatface', Georgia, serif; font-weight: 400; }
+    .font-retro { font-family: 'Special Elite', monospace; }
+
+    /* Retro library background */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 100% 80% at 50% 100%, rgba(196, 92, 38, 0.08), transparent 50%),
+        radial-gradient(ellipse 60% 40% at 0% 0%, rgba(26, 83, 92, 0.1), transparent 45%),
+        linear-gradient(180deg, #f5ebe0 0%, #ede0d4 50%, #e6d5c3 100%);
+      pointer-events: none;
+    }
+
+    html.dark .bg-mesh {
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 100%, rgba(78, 205, 196, 0.06), transparent),
+        linear-gradient(180deg, #1a1f2e 0%, #252b3b 100%);
+    }
+
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.04;
+      pointer-events: none;
+      background-image: radial-gradient(circle, var(--teal) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .bookshelf-bg {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 22vh;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(26, 83, 92, 0.15), transparent);
+      border-top: 3px solid rgba(196, 92, 38, 0.2);
+    }
+
+    .bookshelf-bg::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 24px,
+        rgba(26, 83, 92, 0.06) 24px,
+        rgba(26, 83, 92, 0.06) 28px
+      );
+    }
+
+    /* Floating retro books */
+    .float-book {
+      position: fixed;
+      z-index: 1;
+      pointer-events: none;
+      animation: floatBook 8s ease-in-out infinite;
+      filter: drop-shadow(4px 8px 12px rgba(0,0,0,0.15));
+    }
+
+    .float-book .book-3d {
+      width: 48px;
+      height: 64px;
+      border-radius: 2px 6px 6px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      transform: perspective(200px) rotateY(-12deg);
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.1), inset -2px 0 4px rgba(0,0,0,0.1);
+    }
+
+    .float-book.b1 .book-3d { background: linear-gradient(135deg, #c45c26, #9a4419); }
+    .float-book.b2 .book-3d { background: linear-gradient(135deg, #1a535c, #0d3b44); }
+    .float-book.b3 .book-3d { background: linear-gradient(135deg, #6d2e46, #4a1f32); }
+    .float-book.b4 .book-3d { background: linear-gradient(135deg, #e9c46a, #d4a017); }
+    .float-book.b5 .book-3d { background: linear-gradient(135deg, #2d6a4f, #1b4332); }
+    .float-book.b6 .book-3d { background: linear-gradient(135deg, #457b9d, #1d3557); }
+
+    @keyframes floatBook {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-28px) rotate(5deg); }
+    }
+
+    .float-emoji {
+      position: fixed;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.12;
+      animation: floatEmoji 10s ease-in-out infinite;
+    }
+
+    @keyframes floatEmoji {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      33% { transform: translate(15px, -20px) rotate(8deg); }
+      66% { transform: translate(-10px, -15px) rotate(-5deg); }
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.8);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+    }
+
+    html.dark .glass { box-shadow: var(--shadow); inset: none; }
+
+    .glass:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+
+    .text-hero {
+      font-family: 'Abril Fatface', Georgia, serif;
+      color: var(--cream);
+      line-height: 1.1;
+      text-shadow: 3px 3px 0 var(--rust-dark);
+      letter-spacing: 0.02em;
+    }
+
+    .text-accent { color: var(--rust); }
+    html.dark .text-accent { color: var(--mustard); }
+
+    .btn-cyber {
+      font-family: 'Work Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.65rem 1.4rem;
+      border: 2px solid var(--teal);
+      color: var(--teal-dark);
+      background: var(--paper);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 3px 3px 0 var(--teal);
+    }
+
+    html.dark .btn-cyber {
+      color: var(--cream);
+      border-color: var(--teal);
+      background: var(--panel);
+      box-shadow: 3px 3px 0 var(--teal-dark);
+    }
+
+    .btn-cyber:hover {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--teal);
+    }
+
+    .btn-purple { border-color: var(--muted); color: var(--muted); box-shadow: 3px 3px 0 var(--muted); }
+    .btn-purple:hover { box-shadow: 1px 1px 0 var(--muted); }
+
+    .btn-solid {
+      background: var(--rust);
+      color: #fff;
+      border: 2px solid var(--rust-dark);
+      box-shadow: 4px 4px 0 var(--rust-dark);
+    }
+
+    .btn-solid:hover {
+      background: var(--rust-dark);
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--rust-dark);
+    }
+
+    .feature-tile {
+      cursor: pointer;
+      border-top: 4px solid var(--rust) !important;
+      transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.35s ease !important;
+    }
+
+    .feature-tile:hover {
+      transform: translateY(-8px) rotate(-1deg) !important;
+      box-shadow: var(--shadow-hover) !important;
+    }
+
+    .feature-tile .icon-wrap {
+      font-size: 2.5rem;
+      transition: transform 0.35s ease;
+    }
+
+    .feature-tile:hover .icon-wrap { transform: scale(1.15) rotate(-8deg); }
+
+    .book-card {
+      background: var(--panel) !important;
+      border: 2px solid var(--border) !important;
+      border-left: 6px solid var(--teal) !important;
+      border-radius: 4px !important;
+      transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+    }
+
+    .book-card:hover {
+      transform: translateY(-6px) rotate(0.5deg) !important;
+      box-shadow: var(--shadow-hover) !important;
+      border-left-color: var(--rust) !important;
+    }
+
+    .terminal {
+      font-family: 'Special Elite', monospace;
+      font-size: 0.9rem;
+      background: var(--cream);
+      border: 2px dashed var(--border);
+      border-radius: 4px;
+    }
+
+    html.dark .terminal { background: var(--cream); }
+
+    .terminal-line {
+      border-left: 3px solid var(--rust);
+      padding-left: 12px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+
+    .stat-value {
+      font-family: 'Abril Fatface', serif;
+      font-size: 2.5rem;
+      color: var(--teal-dark);
+    }
+
+    html.dark .stat-value { color: var(--teal); }
+
+    .network-card {
+      border-left: 5px solid var(--rust) !important;
+      transition: transform 0.25s ease;
+    }
+
+    .network-card:hover { transform: translateX(6px) rotate(0.5deg); }
+
+    .input-cyber {
+      background: var(--cream);
+      border: 2px solid var(--border);
+      color: var(--text);
+      border-radius: 4px;
+      font-family: 'Work Sans', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    html.dark .input-cyber { background: var(--cream); }
+
+    .input-cyber:focus {
+      outline: none;
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(26, 83, 92, 0.15);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(43, 45, 66, 0.6);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--rust); border-radius: 2px; }
+
+    .toast {
+      animation: slideDown 0.4s ease, fadeOut 0.4s ease 2.5s forwards;
+      border-left: 4px solid var(--rust) !important;
+    }
+
+    @keyframes slideDown { from { transform: translateY(-16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeOut { to { opacity: 0; } }
+
+    .availability-available { color: var(--success); font-weight: 700; }
+    .availability-borrowed { color: var(--danger); font-weight: 700; }
+
+    .section-label {
+      font-family: 'Special Elite', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--rust);
+    }
+
+    .section-title {
+      font-family: 'Abril Fatface', Georgia, serif;
+      color: var(--teal-dark);
+    }
+
+    html.dark .section-title { color: var(--cream); }
+
+    .tagline {
+      font-family: 'Special Elite', monospace;
+      color: var(--muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+    }
+
+    nav.glass {
+      border-radius: 0 !important;
+      border-bottom: 3px solid var(--rust) !important;
+      background: rgba(255, 254, 249, 0.92) !important;
+      backdrop-filter: blur(10px);
+    }
+
+    html.dark nav.glass { background: rgba(37, 43, 59, 0.95) !important; }
+
+    .logo-seal {
+      background: linear-gradient(145deg, var(--rust), var(--rust-dark));
+      color: #fff;
+      border-radius: 8px;
+      font-size: 1.4rem;
+      box-shadow: 3px 3px 0 var(--teal-dark);
+      border: 2px solid var(--cream);
+    }
+
+    .hero-banner {
+      position: relative;
+      background: linear-gradient(125deg, var(--teal-dark) 0%, var(--teal) 45%, #2a6f7a 100%);
+      color: #fff;
+      padding: 4rem 1.5rem 5rem;
+      margin-bottom: 0;
+      overflow: hidden;
+    }
+
+    .hero-banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 20px,
+        rgba(255,255,255,0.03) 20px,
+        rgba(255,255,255,0.03) 40px
+      );
+      pointer-events: none;
+    }
+
+    .hero-banner::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      right: 0;
+      height: 24px;
+      background: var(--bg);
+      clip-path: polygon(0 100%, 100% 100%, 100% 0, 0 100%);
+    }
+
+    html.dark .hero-banner::after { background: var(--bg); }
+
+    .retro-badge {
+      display: inline-block;
+      font-family: 'Special Elite', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      padding: 0.35rem 1rem;
+      background: var(--mustard);
+      color: var(--teal-dark);
+      border: 2px solid var(--teal-dark);
+      transform: rotate(-2deg);
+      margin-bottom: 1rem;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+    }
+
+    .hero-sub {
+      font-family: 'Libre Baskerville', Georgia, serif;
+      font-style: italic;
+      color: rgba(255,255,255,0.92);
+      font-size: 1.15rem;
+    }
+
+    .section-divider {
+      text-align: center;
+      margin: 2rem 0;
+      font-family: 'Special Elite', monospace;
+      color: var(--rust);
+      opacity: 0.6;
+      letter-spacing: 0.3em;
+    }
+
+    .status-open {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      background: var(--mustard);
+      color: var(--teal-dark);
+      border: 2px solid var(--teal-dark);
+      font-family: 'Special Elite', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      transform: rotate(-1deg);
+    }
+
+    .main-content { position: relative; z-index: 10; }
+  </style>
+</head>
+<body class="relative min-h-screen">
+
+  <div class="bg-mesh"></div>
+
+  <div class="bg-pattern"></div>
+  <div class="bookshelf-bg"></div>
+
+  <div class="float-book b1" style="top:12%;left:4%;animation-delay:0s"><div class="book-3d">📕</div></div>
+  <div class="float-book b2" style="top:22%;right:6%;animation-delay:1.2s"><div class="book-3d">📗</div></div>
+  <div class="float-book b3" style="top:55%;left:2%;animation-delay:2.5s"><div class="book-3d">📘</div></div>
+  <div class="float-book b4" style="top:70%;right:4%;animation-delay:0.8s"><div class="book-3d">📙</div></div>
+  <div class="float-book b5" style="top:38%;right:12%;animation-delay:3.5s"><div class="book-3d">📚</div></div>
+  <div class="float-book b6" style="top:85%;left:15%;animation-delay:1.8s"><div class="book-3d">📖</div></div>
+
+  <div class="float-emoji" style="top:18%;left:18%;animation-delay:0s">📚</div>
+  <div class="float-emoji" style="top:45%;right:20%;animation-delay:2s">📖</div>
+  <div class="float-emoji" style="top:75%;left:25%;animation-delay:4s">🔖</div>
+
+  <div id="toast-container" class="fixed top-24 right-4 z-[300] space-y-2"></div>
+
+  <!-- NAV -->
+  <nav class="glass sticky top-0 z-50 ">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="logo-seal w-11 h-11 flex items-center justify-center">📚</div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-bold text-accent">
+            SmartShelf
+          </h1>
+          <p class="tagline">Your Retro Digital Library</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button class="btn-cyber" onclick="scrollToId('hero')">Home</button>
+        <button class="btn-cyber" onclick="scrollToId('vault')">Books</button>
+        <button class="btn-cyber" onclick="scrollToId('analytics')">Stats</button>
+        <button id="themeBtn" class="btn-cyber btn-purple" onclick="toggleTheme()">🌙 Dark</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content relative z-10">
+
+    <!-- HERO -->
+    <section id="hero" class="hero-banner">
+      <div class="max-w-4xl mx-auto text-center relative z-10">
+        <span class="retro-badge">★ EST. 2026 ★ PUBLIC LIBRARY</span>
+        <h1 class="text-hero text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-5">
+          SmartShelf
+        </h1>
+        <p class="hero-sub text-xl sm:text-2xl max-w-2xl mx-auto mb-3">
+          Ancient Knowledge Meets Future Intelligence
+        </p>
+        <p class="text-base sm:text-lg max-w-xl mx-auto mb-10 opacity-90">
+          Browse, borrow, reserve & discover — your retro-styled digital library with search, analytics, and online reading.
+        </p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <button class="btn-cyber btn-solid" onclick="scrollToId('add-book')">+ Add a Book</button>
+          <button class="btn-cyber" onclick="scrollToId('vault')" style="background:var(--mustard);color:var(--teal-dark);border-color:var(--teal-dark)">Browse Collection</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="section-divider">— ✦ —</p>
+
+    <!-- FEATURES DASHBOARD -->
+    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+      <p class="section-label text-center mb-2">Quick access</p>
+      <h2 class="font-display section-title text-3xl sm:text-4xl font-bold text-center mb-12">Library Services</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="scrollToId('vault')">
+          <div class="icon-wrap text-4xl mb-3">📚</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Show Books</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">View all books</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="showBorrowers()">
+          <div class="icon-wrap text-4xl mb-3">👥</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Borrowers</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">Active loans</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="openRecommendationsPanel()">
+          <div class="icon-wrap text-4xl mb-3">🎯</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Recommendations</h3>
+          <p class="text-xs mt-1 italic" style="color:var(--muted)">Similar titles suggested</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="scrollToId('analytics')">
+          <div class="icon-wrap text-4xl mb-3">📊</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Analytics</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">Live metrics</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="showReservations()">
+          <div class="icon-wrap text-4xl mb-3">🔖</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Reservations</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">Queue system</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="showSortPanel()">
+          <div class="icon-wrap text-4xl mb-3">🔀</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Sort Books</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">Sort your catalog</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="undoCheckout()">
+          <div class="icon-wrap text-4xl mb-3">↩️</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Undo Checkout</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">Reverse last borrow</p>
+        </div>
+        <div class="feature-tile glass rounded-xl p-6 text-center" onclick="scrollToId('network')">
+          <div class="icon-wrap text-4xl mb-3">📍</div>
+          <h3 class="font-display text-sm font-bold tracking-wide">Locations</h3>
+          <p class="text-xs mt-1" style="color:var(--muted)">Branch locations</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADD BOOK -->
+    <section id="add-book" class="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+      <p class="section-label text-center mb-2">Catalog</p>
+      <h2 class="font-display section-title text-3xl font-bold text-center mb-8">Add New Book</h2>
+      <div class="glass rounded-2xl p-6 sm:p-10">
+        <form id="addBookForm" class="space-y-5" onsubmit="addBook(event)">
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="section-label block mb-2">Book Title</label>
+              <input type="text" id="bookTitle" required placeholder="Enter title..." class="input-cyber w-full rounded-lg px-4 py-3 text-lg">
+            </div>
+            <div>
+              <label class="section-label block mb-2">Author</label>
+              <input type="text" id="bookAuthor" required placeholder="Author name..." class="input-cyber w-full rounded-lg px-4 py-3 text-lg">
+            </div>
+            <div>
+              <label class="section-label block mb-2">Genre</label>
+              <input type="text" id="bookGenre" required placeholder="Sci-Fi, Fantasy..." class="input-cyber w-full rounded-lg px-4 py-3 text-lg">
+            </div>
+          </div>
+          <button type="submit" class="btn-cyber btn-solid w-full py-4 text-sm tracking-widest">
+            Add Book
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SEARCH -->
+    <section class="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+      <div class="glass rounded-2xl p-2 flex items-center gap-3">
+        <span class="pl-4 text-xl opacity-60">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search books by title, author, or genre..."
+          oninput="searchBooks()"
+          class="input-cyber flex-1 border-0 bg-transparent py-4 text-lg focus:shadow-none"
+        >
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="analytics" class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <p class="section-label text-center mb-2">Overview</p>
+      <h2 class="font-display section-title text-3xl font-bold text-center mb-10">Analytics</h2>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div class="glass rounded-xl p-6 text-center">
+          <p class="text-xs uppercase tracking-widest mb-2" style="color:var(--muted)">Total Books</p>
+          <p id="statTotal" class="stat-value text-4xl font-black">0</p>
+        </div>
+        <div class="glass rounded-xl p-6 text-center">
+          <p class="text-xs uppercase tracking-widest mb-2" style="color:var(--muted)">Borrowed</p>
+          <p id="statBorrowed" class="stat-value text-4xl font-black">0</p>
+        </div>
+        <div class="glass rounded-xl p-6 text-center">
+          <p class="text-xs uppercase tracking-widest mb-2" style="color:var(--muted)">Returned</p>
+          <p id="statReturned" class="stat-value text-4xl font-black">0</p>
+        </div>
+        <div class="glass rounded-xl p-6 text-center">
+          <p class="text-xs uppercase tracking-widest mb-2" style="color:var(--muted)">Avg Reads</p>
+          <p id="statAvgReads" class="stat-value text-4xl font-black">0</p>
+        </div>
+        <div class="glass rounded-xl p-6 text-center col-span-2 md:col-span-1">
+          <p class="text-xs uppercase tracking-widest mb-2" style="color:var(--muted)">Most Popular</p>
+          <p id="statPopular" class="font-display text-sm font-bold text-accent leading-tight">—</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MULTI-LIBRARY NETWORK -->
+    <section id="network" class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <p class="section-label text-center mb-2">Branches</p>
+      <h2 class="font-display section-title text-3xl font-bold text-center mb-10">Library Locations</h2>
+      <div class="grid sm:grid-cols-2 gap-5">
+        <div class="network-card glass rounded-xl p-6">
+          <h3 class="font-display text-lg mb-2 text-accent">🏛️ Central Library</h3>
+          <p style="color:var(--muted)">Main knowledge hub — 12,400+ volumes · Full catalog access</p>
+          <span class="status-open mt-3">Open</span>
+        </div>
+        <div class="network-card glass rounded-xl p-6">
+          <h3 class="font-display text-lg mb-2 text-accent">⚙️ Engineering Block</h3>
+          <p style="color:var(--muted)">Tech, CS, robotics & innovation archives</p>
+          <span class="status-open mt-3">Open</span>
+        </div>
+        <div class="network-card glass rounded-xl p-6">
+          <h3 class="font-display text-lg mb-2 text-accent">🔬 Research Archive</h3>
+          <p style="color:var(--muted)">Peer-reviewed papers & scholarly collections</p>
+          <span class="status-open mt-3">Open</span>
+        </div>
+        <div class="network-card glass rounded-xl p-6">
+          <h3 class="font-display text-lg mb-2 text-accent">📗 General Reading Room</h3>
+          <p style="color:var(--muted)">ML, neural networks & future intelligence texts</p>
+          <span class="status-open mt-3">Open</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="section-divider">— ✦ —</p>
+
+    <!-- BOOK VAULT -->
+    <section id="vault" class="max-w-7xl mx-auto px-4 sm:px-6 py-12 pb-20">
+      <p class="section-label text-center mb-2">Catalog</p>
+      <h2 class="font-display section-title text-3xl sm:text-4xl font-bold text-center mb-10">Book Collection</h2>
+      <div id="booksContainer" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      <p id="noBooksMsg" class="hidden text-center text-xl py-16" style="color:var(--muted)">No books yet — add your first one above.</p>
+    </section>
+
+    <!-- CONSOLE -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-24">
+      <p class="section-label mb-2">Activity</p>
+      <h2 class="font-display section-title text-2xl sm:text-3xl font-bold mb-6">Recent Activity</h2>
+      <div class="terminal rounded-xl p-6 max-h-80 overflow-y-auto">
+        <p class="text-sm mb-4 font-semibold" style="color:var(--rust)">SmartShelf activity log</p>
+        <div id="consoleOutput" class="space-y-2 text-base"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="glass rounded-2xl p-8 max-w-md w-full max-h-[85vh] overflow-y-auto relative">
+      <button onclick="closeModal()" class="absolute top-4 right-4 text-2xl opacity-60 hover:opacity-100 transition">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    let books = [
+      {
+        id: 1,
+        title: 'Atomic Habits',
+        author: 'James Clear',
+        genre: 'Self Help',
+        popularity: 95,
+        reads: 120,
+        available: true,
+        borrowedBy: '',
+        location: 'Central Library',
+        pdf: 'https://dn790007.ca.archive.org/0/items/atomic-habits-pdfdrive/Atomic%20Habits%20%28%20PDFDrive%20%29.pdf',
+      },
+      {
+        id: 2,
+        title: 'Harry Potter and the Philosopher\'s Stone',
+        author: 'J.K. Rowling',
+        genre: 'Fantasy',
+        popularity: 98,
+        reads: 340,
+        available: false,
+        borrowedBy: 'Alice Chen',
+        location: 'Central Library',
+        pdf: 'https://archive.org/details/harrypotter00jkro',
+      },
+      {
+        id: 3,
+        title: 'Deep Work',
+        author: 'Cal Newport',
+        genre: 'Productivity',
+        popularity: 88,
+        reads: 76,
+        available: true,
+        borrowedBy: '',
+        location: 'Engineering Block',
+        pdf: 'https://ia801000.us.archive.org/30/items/deep-work-by-cal-newport/Deep%20Work%20by%20Cal%20Newport.pdf',
+      },
+      {
+        id: 4,
+        title: 'Neuromancer',
+        author: 'William Gibson',
+        genre: 'Cyberpunk',
+        popularity: 92,
+        reads: 210,
+        available: true,
+        borrowedBy: '',
+        location: 'AI Knowledge Hub',
+        pdf: 'https://archive.org/search.php?query=neuromancer+gibson&mediatype=texts',
+      },
+    ];
+
+    const borrowers = ['Alice Chen', 'Bob Martinez', 'Carol Singh'];
+    const reservations = [];
+    const undoStack = [];
+    let totalBorrowed = 1;
+    let totalReturned = 0;
+    let nextId = 5;
+    let displayList = null;
+
+    function consoleLog(msg) {
+      const out = document.getElementById('consoleOutput');
+      const t = new Date().toLocaleTimeString();
+      const line = document.createElement('div');
+      line.className = 'terminal-line';
+      line.innerHTML = `<span style="color:var(--rust)">[${t}]</span> ${msg}`;
+      out.appendChild(line);
+      out.parentElement.scrollTop = out.parentElement.scrollHeight;
+    }
+
+    function toast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast glass rounded-lg px-5 py-3 text-sm font-semibold';
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function getList() {
+      return displayList !== null ? displayList : books;
+    }
+
+    function renderBooks(list) {
+      const data = list !== undefined ? list : getList();
+      const container = document.getElementById('booksContainer');
+      const empty = document.getElementById('noBooksMsg');
+
+      if (!data.length) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = data.map((book) => {
+        const titleEsc = escapeHtml(book.title);
+        const pdfEsc = escapeHtml(book.pdf || 'https://archive.org/');
+        return `
+        <article class="book-card glass rounded-2xl p-6 flex flex-col">
+          <div class="flex justify-between items-start gap-3 mb-4">
+            <div>
+              <h3 class="font-display text-xl font-bold leading-tight">${titleEsc}</h3>
+              <p class="mt-1 text-base" style="color:var(--muted)">${escapeHtml(book.author)}</p>
+            </div>
+            <span class="text-3xl opacity-40">📕</span>
+          </div>
+          <div class="flex flex-wrap gap-2 mb-4 text-sm">
+            <span class="px-3 py-1 rounded-full text-sm" style="background:rgba(26,83,92,0.1);color:var(--teal-dark)">${escapeHtml(book.genre)}</span>
+            <span class="px-3 py-1 rounded-full text-sm" style="background:var(--cream);color:var(--muted)">⭐ ${book.popularity}</span>
+            <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10">👁 ${book.reads}</span>
+          </div>
+          <p class="text-xs mb-2" style="color:var(--muted)">📍 ${escapeHtml(book.location)}</p>
+          <p class="mb-5 font-bold text-sm ${book.available ? 'availability-available' : 'availability-borrowed'}">
+            ${book.available ? '● AVAILABLE' : '● BORROWED' + (book.borrowedBy ? ` — ${escapeHtml(book.borrowedBy)}` : '')}
+          </p>
+          <div class="grid grid-cols-3 gap-2 mt-auto">
+            <button class="btn-cyber text-[0.6rem] py-2 px-1" onclick="toggleBorrow(${book.id})">
+              ${book.available ? '📥 Borrow' : '↩ Return'}
+            </button>
+            <button class="btn-cyber btn-purple text-[0.6rem] py-2 px-1" onclick="recommendBook(${book.id})">
+              💡 Rec
+            </button>
+            <button class="btn-cyber text-[0.6rem] py-2 px-1" onclick="readOnline(${book.id})">
+              📖 Read
+            </button>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    function updateAnalytics() {
+      const total = books.length;
+      const borrowed = books.filter((b) => !b.available).length;
+      const avg = total ? Math.round(books.reduce((s, b) => s + b.reads, 0) / total) : 0;
+      const popular = total
+        ? books.reduce((a, b) => (b.popularity > a.popularity ? b : a)).title
+        : '—';
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statBorrowed').textContent = borrowed;
+      document.getElementById('statReturned').textContent = totalReturned;
+      document.getElementById('statAvgReads').textContent = avg;
+      document.getElementById('statPopular').textContent = popular;
+    }
+
+    function addBook(e) {
+      e.preventDefault();
+      const title = document.getElementById('bookTitle').value.trim();
+      const author = document.getElementById('bookAuthor').value.trim();
+      const genre = document.getElementById('bookGenre').value.trim();
+      if (!title || !author || !genre) return;
+
+      const book = {
+        id: nextId++,
+        title,
+        author,
+        genre,
+        popularity: Math.floor(Math.random() * 30) + 70,
+        reads: 0,
+        available: true,
+        borrowedBy: '',
+        location: 'Central Library',
+        pdf: `https://archive.org/search.php?query=${encodeURIComponent(title)}&mediatype=texts`,
+      };
+
+      books.push(book);
+      displayList = null;
+      document.getElementById('searchInput').value = '';
+      renderBooks();
+      updateAnalytics();
+      consoleLog(`✅ Book ingested: "${title}" by ${author} [${genre}]`);
+      toast(`"${title}" added to vault`);
+      e.target.reset();
+      scrollToId('vault');
+    }
+
+    function toggleBorrow(id) {
+      const book = books.find((b) => b.id === id);
+      if (!book) return;
+
+      const wasAvailable = book.available;
+      undoStack.push({ type: 'borrow', bookId: id, wasAvailable });
+
+      book.available = !book.available;
+      if (!book.available) {
+        book.borrowedBy = borrowers[Math.floor(Math.random() * borrowers.length)];
+        book.reads += 1;
+        totalBorrowed++;
+        consoleLog(`📕 Book borrowed: "${book.title}" → ${book.borrowedBy}`);
+        toast(`Borrowed: ${book.title}`);
+      } else {
+        book.borrowedBy = '';
+        totalReturned++;
+        consoleLog(`📗 Book returned: "${book.title}"`);
+        toast(`Returned: ${book.title}`);
+      }
+
+      displayList = null;
+      renderBooks();
+      updateAnalytics();
+    }
+
+    function undoCheckout() {
+      if (!undoStack.length) {
+        toast('Nothing to undo');
+        consoleLog('⚠ Undo stack empty');
+        return;
+      }
+      const last = undoStack.pop();
+      const book = books.find((b) => b.id === last.bookId);
+      if (!book) return;
+
+      book.available = last.wasAvailable;
+      if (last.wasAvailable) {
+        book.borrowedBy = '';
+        totalBorrowed = Math.max(0, totalBorrowed - 1);
+        consoleLog(`↩ Undo: "${book.title}" checkout reversed`);
+      } else {
+        book.borrowedBy = borrowers[0];
+        totalReturned = Math.max(0, totalReturned - 1);
+        consoleLog(`↩ Undo: "${book.title}" return reversed`);
+      }
+
+      displayList = null;
+      renderBooks();
+      updateAnalytics();
+      toast('Checkout undone');
+    }
+
+    function recommendBook(id) {
+      const book = books.find((b) => b.id === id);
+      if (!book) return;
+      const q = encodeURIComponent(`books similar to ${book.title}`);
+      window.open(`https://www.google.com/search?q=${q}`, '_blank');
+      consoleLog(`🤖 Recommendations opened: "${book.title}"`);
+      toast('Opening similarity search…');
+    }
+
+    function openRecommendationsPanel() {
+      openModal(`
+        <h2 class="font-display text-xl font-bold mb-4 section-title">Recommendations</h2>
+        <p class="text-sm mb-4" style="color:var(--muted)">Enter a title for DFS-powered similarity search via Google.</p>
+        <input id="recInput" class="input-cyber w-full rounded-lg px-4 py-3 mb-4" placeholder="Book title...">
+        <button class="btn-cyber btn-solid w-full" onclick="searchRecommendation()">Launch Search</button>
+      `);
+    }
+
+    function searchRecommendation() {
+      const val = document.getElementById('recInput')?.value.trim();
+      if (!val) return;
+      window.open(`https://www.google.com/search?q=${encodeURIComponent('books similar to ' + val)}`, '_blank');
+      consoleLog(`🤖 Recommendations opened: "${val}"`);
+      closeModal();
+      toast('Recommendation search launched');
+    }
+
+    function readOnline(id) {
+      const book = books.find((b) => b.id === id);
+      if (!book) return;
+      book.reads += 1;
+      window.open(book.pdf, '_blank');
+      consoleLog(`📖 Read Online: "${book.title}" — archive link opened`);
+      toast(`Opening "${book.title}"…`);
+      updateAnalytics();
+      renderBooks();
+    }
+
+    function searchBooks() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      if (!q) {
+        displayList = null;
+        renderBooks();
+        return;
+      }
+      displayList = books.filter(
+        (b) =>
+          b.title.toLowerCase().includes(q) ||
+          b.author.toLowerCase().includes(q) ||
+          b.genre.toLowerCase().includes(q)
+      );
+      renderBooks(displayList);
+      consoleLog(`🔍 Search: "${q}" → ${displayList.length} result(s)`);
+    }
+
+    function showBorrowers() {
+      const borrowed = books.filter((b) => !b.available);
+      openModal(`
+        <h2 class="font-display text-xl font-bold mb-4">👥 Borrowers</h2>
+        <p class="text-sm mb-4" style="color:var(--muted)">Registered members: ${borrowers.join(', ')}</p>
+        ${borrowed.length
+          ? `<div class="space-y-3">${borrowed.map((b) => `
+              <div class="glass rounded-lg p-4">
+                <p class="font-bold">${escapeHtml(b.title)}</p>
+                <p class="text-sm text-accent">${escapeHtml(b.borrowedBy)}</p>
+              </div>`).join('')}</div>`
+          : '<p style="color:var(--muted)">No active loans.</p>'}
+      `);
+      consoleLog('👥 Borrower registry accessed');
+    }
+
+    function showReservations() {
+      openModal(`
+        <h2 class="font-display text-xl font-bold mb-4">🔖 Reservations Queue</h2>
+        <input id="reserveInput" class="input-cyber w-full rounded-lg px-4 py-3 mb-3" placeholder="Book to reserve...">
+        <button class="btn-cyber btn-solid w-full mb-4" onclick="addReservation()">Process Reservation</button>
+        <div class="space-y-2" id="reserveList">
+          ${reservations.length
+            ? reservations.map((r) => `<p class="glass rounded px-3 py-2 text-sm">📌 ${escapeHtml(r)}</p>`).join('')
+            : '<p class="text-sm" style="color:var(--muted)">Queue empty</p>'}
+        </div>
+      `);
+    }
+
+    function addReservation() {
+      const val = document.getElementById('reserveInput')?.value.trim();
+      if (!val) return;
+      reservations.push(val);
+      consoleLog(`🔖 Reservation processed: "${val}"`);
+      toast('Reservation queued');
+      showReservations();
+    }
+
+    function showSortPanel() {
+      openModal(`
+        <h2 class="font-display text-xl font-bold mb-4">🔀 Sort Books</h2>
+        <div class="space-y-2">
+          <button class="btn-cyber w-full" onclick="sortBooks('title')">📖 By Title</button>
+          <button class="btn-cyber w-full" onclick="sortBooks('author')">✍️ By Author</button>
+          <button class="btn-cyber w-full" onclick="sortBooks('popularity')">⭐ By Popularity</button>
+          <button class="btn-cyber w-full" onclick="sortBooks('reads')">👁 By Read Count</button>
+          <button class="btn-cyber w-full" onclick="sortBooks('genre')">🏷 By Genre</button>
+        </div>
+      `);
+    }
+
+    function sortBooks(field) {
+      const cmp = {
+        title: (a, b) => a.title.localeCompare(b.title),
+        author: (a, b) => a.author.localeCompare(b.author),
+        popularity: (a, b) => b.popularity - a.popularity,
+        reads: (a, b) => b.reads - a.reads,
+        genre: (a, b) => a.genre.localeCompare(b.genre),
+      };
+      books.sort(cmp[field]);
+      displayList = null;
+      renderBooks();
+      updateAnalytics();
+      closeModal();
+      consoleLog(`🔀 Books sorted by ${field}`);
+      toast(`Sorted by ${field}`);
+      scrollToId('vault');
+    }
+
+    function openModal(html) {
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+
+    function scrollToId(id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isLight = html.classList.toggle('light');
+      html.classList.toggle('dark', !isLight);
+      document.getElementById('themeBtn').textContent = isLight ? '🌙 Dark' : '☀ Light';
+      consoleLog(isLight ? 'Light mode enabled.' : 'Dark mode enabled.');
+    }
+
+    window.addEventListener('load', () => {
+      renderBooks();
+      updateAnalytics();
+      consoleLog('SmartShelf is ready.');
+      consoleLog('You can add books, search, borrow, and more.');
+    });
+  </script>
+</body>
+</html>
